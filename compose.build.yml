@@ -1,0 +1,10 @@
+# Optional local-build overlay. The default docker-compose.yml pulls the
+# published GHCR image; use this file when you want to build the image locally:
+#   docker compose -f docker-compose.yml -f compose.build.yml build
+#   docker compose -f docker-compose.yml -f compose.build.yml up -d
+services:
+  photos:
+    image: photos-docker-wine-desktop-app:local
+    build:
+      context: .
+      dockerfile: Dockerfile

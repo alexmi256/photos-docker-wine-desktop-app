@@ -71,13 +71,26 @@ Key paths inside the container:
    flow; keep Dockerfile/compose/README in sync.
 9. Do not commit `winapps/AmazonPhotosSetup.exe`, `config/`, `photos/`, `.env`,
    or logs (`.gitignore`/`.dockerignore` handle these).
+10. **CI publishing** (`.github/workflows/docker-publish.yml`): pull requests
+    build + smoke-test only (no registry login/push); push/merge to `main`
+    publishes `ghcr.io/${{ github.repository }}` tags `:latest` and
+    `:sha-<7-char-short-sha>` with provenance + SBOM, then pulls that published
+    `:sha-...` image and smoke-tests it; `v*` tags also publish semver tags.
+    Use `IMAGE: ghcr.io/${{ github.repository }}` (never a hardcoded image) and
+    pin current action major tags: `actions/checkout@v7`,
+    `docker/setup-buildx-action@v4`, `docker/metadata-action@v6`,
+    `docker/login-action@v4`, `docker/build-push-action@v7`. Verify latest
+    action releases/major tags before changing any `uses:`. Compose defaults to
+    the GHCR image (`${IMAGE_TAG:-latest}`); local builds use `compose.build.yml`
+    (`docker compose -f docker-compose.yml -f compose.build.yml ...`).
 
 ## Build and test workflow
 
-Build:
+Build (local; the default compose file pulls the published GHCR image):
 
 ```bash
-docker compose build        # or: docker build -t photos-docker-wine-desktop-app:test .
+docker compose -f docker-compose.yml -f compose.build.yml build
+# or: docker build -t photos-docker-wine-desktop-app:test .
 ```
 
 Fresh-install test (use a disposable config/photos dir and mount the installer):
@@ -100,7 +113,7 @@ Verification checklist:
 
 - `config/amazon-photos-install.log` ends with `WebView2 runtime OK:
   109.0.1518.140` and `installation complete`.
-- Header files show install service ran as abc and created marker; `ps` in the
+- Log files show install service ran as abc and created marker; `ps` in the
   container shows `AmazonPhotos.exe --source-startmenu` plus
   `msedgewebview2.exe --embedded-browser-webview=1 ...109.0.1518.140...`.
 - SSH key and password logins work:
