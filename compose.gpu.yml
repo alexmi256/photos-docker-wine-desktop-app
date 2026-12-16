@@ -1,6 +1,6 @@
 # Optional GPU acceleration for the Selkies desktop / Wine rendering.
 # Only use on hosts that have /dev/dri. Run with:
-#   docker compose -f docker-compose.yml -f compose.gpu.yml up -d --build
+#   docker compose -f docker-compose.yml -f compose.gpu.yml up -d
 services:
   photos:
     devices:

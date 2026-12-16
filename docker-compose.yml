@@ -1,7 +1,6 @@
 services:
   photos:
-    build: .
-    image: photos-docker-wine-desktop-app:latest
+    image: ghcr.io/alexmi256/photos-docker-wine-desktop-app:${IMAGE_TAG:-latest}
     container_name: photos-desktop
     restart: unless-stopped
     shm_size: "1gb"

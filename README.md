@@ -25,6 +25,9 @@ plus SSH access.
   optional authorized keys, persistent host keys).
 - Persistent `/config` (Wine prefix, app session/login data, SSH keys, logs) and
   `/photos` (bind-mounted photo storage, exposed in Wine as drive `Y:`).
+- Prebuilt image published to GHCR
+  (`ghcr.io/alexmi256/photos-docker-wine-desktop-app:latest`) by GitHub Actions
+  on merge to `main`, with optional local build overlay.
 - `docker compose` setup, optional GPU passthrough override, and no host
   modifications beyond the bind mounts.
 
@@ -38,6 +41,9 @@ plus SSH access.
   from Amazon's official Amazon Photos desktop download page. It is not
   committed here.
 - Optional: `/dev/dri` for GPU acceleration (`compose.gpu.yml`).
+- Optional: to build the image locally instead of pulling it from GHCR, use the
+  build overlay described below (the base image and bundled installers are
+  downloaded during the build).
 
 ## Quick start
 
@@ -53,8 +59,18 @@ mkdir -p config photos winapps
 sudo chown -R "$(id -u):$(id -g)" config photos
 cp /path/to/AmazonPhotosSetup.exe winapps/
 
+# Pull the published image from GHCR and start it.
 # On a host with /dev/dri, also add: -f compose.gpu.yml
-docker compose up -d --build
+docker compose pull
+docker compose up -d
+```
+
+The compose file pulls `ghcr.io/alexmi256/photos-docker-wine-desktop-app`
+(default `:latest`; pin another tag or digest with `IMAGE_TAG=...` in `.env`).
+To build the image locally instead of pulling from GHCR:
+
+```bash
+docker compose -f docker-compose.yml -f compose.build.yml up -d --build
 ```
 
 First boot takes roughly 3 minutes. Follow progress with:
@@ -144,6 +160,44 @@ docker exec -u abc -e HOME=/config photos-desktop /usr/local/bin/install-amazon-
 docker exec -u abc -e HOME=/config -e FORCE_REINSTALL=true photos-desktop \
   /usr/local/bin/install-amazon-photos.sh
 ```
+
+## Image, CI and releases
+
+The image is published to GitHub Container Registry as
+`ghcr.io/alexmi256/photos-docker-wine-desktop-app` (`linux/amd64`).
+
+The workflow [`.github/workflows/docker-publish.yml`](.github/workflows/docker-publish.yml):
+
+- **Pull requests:** build the image locally and smoke-test the resulting
+  container (checks `sshd`, the `amazon-photos` launcher, the install script,
+  and bundled Wine Mono / WebView2 bootstrapper). No registry login or push.
+- **Push/merge to `main`:** build and push `:latest` and
+  `:sha-<7-character-short-sha>` to GHCR with provenance and SBOM
+  attestations, then pull the published `:sha-...` image back from GHCR and
+  smoke-test that registry artifact.
+- **Tags `v*`:** additionally push semver tags (`:1.2.3`, `:1.2`) for release
+  builds, e.g. `git tag v1.0.0 && git push origin v1.0.0`.
+- **Manual dispatch:** rebuild and push the `:sha-...` tag (and `:latest` when
+  run from the default branch).
+
+It authenticates to GHCR with the workflow's `GITHUB_TOKEN`
+(`packages: write`) and uses
+`IMAGE: ghcr.io/${{ github.repository }}` rather than a hardcoded image name.
+Actions are pinned to current major tags so minor updates arrive automatically:
+`actions/checkout@v7`, `docker/setup-buildx-action@v4`,
+`docker/metadata-action@v6`, `docker/login-action@v4`,
+`docker/build-push-action@v7`.
+
+Compose uses the GHCR image by default:
+
+```yaml
+image: ghcr.io/alexmi256/photos-docker-wine-desktop-app:${IMAGE_TAG:-latest}
+```
+
+Set `IMAGE_TAG` in `.env` to pin a release tag, a `sha-...` tag, or a digest.
+`docker compose pull` fetches the newest image; `compose.build.yml` is the
+optional override for local builds (`docker compose -f docker-compose.yml -f
+compose.build.yml up -d --build`).
 
 ## How it works (and why the Wine fixes are needed)
 
@@ -288,8 +342,10 @@ certificate errors ignored.
 ## Repository layout
 
 ```
+.github/workflows/docker-publish.yml  CI: build, smoke test, publish to GHCR on main
 Dockerfile                     image: winegui base + openssh + install scripts
-docker-compose.yml             main compose file
+docker-compose.yml             main compose file (GHCR image by default)
+compose.build.yml              optional local-build overlay
 compose.gpu.yml                optional /dev/dri passthrough
 .env.example                   configuration template
 root/
