@@ -1,0 +1,48 @@
+#!/usr/bin/with-contenv bash
+# Optional auto-start of Amazon Photos inside the Selkies desktop.
+# Waits for the first-boot installer marker and for Xwayland (:0), then launches
+# the app once as abc. If the user closes the app the service sleeps instead of
+# spawning it again until the next container restart.
+if [ "${AUTOSTART_AMAZON_PHOTOS:-true}" != "true" ]; then
+  exec sleep infinity
+fi
+
+for _ in $(seq 1 900); do
+  if [ -f /config/.amazon-photos-installed ]; then
+    break
+  fi
+  if [ "${INSTALL_AMAZON_PHOTOS:-true}" != "true" ]; then
+    exec sleep infinity
+  fi
+  sleep 2
+done
+
+if [ ! -f /config/.amazon-photos-installed ]; then
+  echo "[svc-amazon-photos] install marker not found; not starting app" >&2
+  exec sleep infinity
+fi
+
+for _ in $(seq 1 120); do
+  if s6-setuidgid abc env HOME=/config DISPLAY=:0 XDG_RUNTIME_DIR=/config/.XDG \
+      xdpyinfo -display :0 >/dev/null 2>&1; then
+    break
+  fi
+  sleep 1
+done
+
+if pgrep -u abc -f 'AmazonPhotos.exe' >/dev/null 2>&1; then
+  # The installer or the user already started the application.
+  exec sleep infinity
+fi
+
+touch /config/amazon-photos-launch.log
+chown abc:abc /config/amazon-photos-launch.log
+
+s6-setuidgid abc env \
+  HOME=/config \
+  DISPLAY=:0 \
+  XDG_RUNTIME_DIR=/config/.XDG \
+  WINEPREFIX=/config/.local/share/winegui/prefixes/Win10AmPo \
+  bash -c 'exec /usr/local/bin/amazon-photos >>/config/amazon-photos-launch.log 2>&1' || true
+
+exec sleep infinity

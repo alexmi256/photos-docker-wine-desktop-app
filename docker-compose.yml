@@ -1,0 +1,34 @@
+services:
+  photos:
+    build: .
+    image: photos-docker-wine-desktop-app:latest
+    container_name: photos-desktop
+    restart: unless-stopped
+    shm_size: "1gb"
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-Etc/UTC}
+      # OpenSSH server (user defaults to the container user "abc")
+      - SSH_USER=${SSH_USER:-abc}
+      - SSH_PASSWORD=${SSH_PASSWORD:-winegui}
+      - SSH_AUTHORIZED_KEYS=${SSH_AUTHORIZED_KEYS:-}
+      # First-boot auto-install of the app from /winapps/AmazonPhotosSetup.exe
+      - INSTALL_AMAZON_PHOTOS=${INSTALL_AMAZON_PHOTOS:-true}
+      # Open the app automatically in the Selkies desktop when ready
+      - AUTOSTART_AMAZON_PHOTOS=${AUTOSTART_AMAZON_PHOTOS:-true}
+      # Optional Selkies web login (leave empty to disable basic auth)
+      # - CUSTOM_USER=${CUSTOM_USER:-}
+      # - PASSWORD=${PASSWORD:-}
+    volumes:
+      # Wine prefix, app data, SSH host keys, install log and marker
+      - ./config:/config
+      # Photos downloaded/uploaded by Amazon Photos (also Wine drive Y:)
+      - ./photos:/photos
+      # Place AmazonPhotosSetup.exe here (read-only)
+      - ./winapps:/winapps:ro
+    ports:
+      # Selkies HTTPS UI (WebCodecs requires HTTPS; accept the self-signed cert)
+      - "${SELKIES_HTTPS_PORT:-3001}:3001"
+      # SSH server
+      - "${SSH_HOST_PORT:-2222}:22"

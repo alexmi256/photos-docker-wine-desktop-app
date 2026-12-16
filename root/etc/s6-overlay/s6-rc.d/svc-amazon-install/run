@@ -1,0 +1,11 @@
+#!/usr/bin/with-contenv bash
+# First-boot installer for Amazon Photos. Keeps running (sleeps) so s6 does not
+# restart a completed one-shot install over and over.
+if [ "${INSTALL_AMAZON_PHOTOS:-true}" != "true" ]; then
+  exec sleep infinity
+fi
+
+s6-setuidgid abc bash -c \
+  '/usr/local/bin/install-amazon-photos.sh >> /config/amazon-photos-install.log 2>&1 || true'
+
+exec sleep infinity

@@ -1,0 +1,7 @@
+.git
+.env
+config
+photos
+winapps/AmazonPhotosSetup.exe
+*.log
+test-config

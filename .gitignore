@@ -1,0 +1,13 @@
+# Runtime state and secrets
+.env
+config/
+photos/
+
+# Amazon installer (copyrighted; mount/place locally)
+winapps/*
+!winapps/.gitkeep
+!winapps/README.md
+
+# Local test artifacts
+test-config/
+*.log

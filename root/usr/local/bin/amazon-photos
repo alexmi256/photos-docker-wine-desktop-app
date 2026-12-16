@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Launch the installed Amazon Photos Windows desktop app under Wine.
+# Usable from an SSH session or a Selkies terminal as the container user (abc).
+set -euo pipefail
+
+export HOME="${HOME:-/config}"
+export DISPLAY="${DISPLAY:-:0}"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/config/.XDG}"
+export WINEPREFIX="${WINEPREFIX:-/config/.local/share/winegui/prefixes/Win10AmPo}"
+export WINEDEBUG="${WINEDEBUG:--all}"
+unset WAYLAND_DISPLAY || true
+
+APP="$WINEPREFIX/drive_c/users/abc/AppData/Local/Amazon Drive/AmazonPhotos.exe"
+if [ ! -f "$APP" ]; then
+  echo "Amazon Photos is not installed yet." >&2
+  echo "Check /config/amazon-photos-install.log, or run:" >&2
+  echo "  docker exec -u abc -e HOME=/config <container> /usr/local/bin/install-amazon-photos.sh" >&2
+  exit 1
+fi
+
+# Starting via the Start Menu shortcut uses the arguments the installer
+# registered for the app. Falling back to the executable also works.
+LNK="$WINEPREFIX/drive_c/users/abc/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Amazon Photos.lnk"
+if [ -f "$LNK" ]; then
+  exec wine "$LNK" --no-sandbox --disable-gpu --disable-software-rasterizer
+fi
+exec wine "$APP" --source-startmenu

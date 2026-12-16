@@ -1,0 +1,47 @@
+#!/usr/bin/with-contenv bash
+# OpenSSH server. Runs as root, authenticates the LSIO user (abc by default).
+# Host keys persist in /config/.ssh so clients do not get new fingerprints on
+# container recreation.
+set -euo pipefail
+
+SSH_USER="${SSH_USER:-abc}"
+SSH_PASSWORD="${SSH_PASSWORD:-winegui}"
+SSH_PORT="${SSH_PORT:-22}"
+
+if ! id "$SSH_USER" >/dev/null 2>&1; then
+  echo "[svc-sshd] SSH_USER=${SSH_USER} does not exist, falling back to abc" >&2
+  SSH_USER=abc
+fi
+
+mkdir -p /run/sshd /config/.ssh
+chmod 700 /config/.ssh
+
+# Generate a persistent host key on first boot.
+if [ ! -f /config/.ssh/ssh_host_ed25519_key ]; then
+  ssh-keygen -q -t ed25519 -N "" -f /config/.ssh/ssh_host_ed25519_key
+fi
+chmod 600 /config/.ssh/ssh_host_ed25519_key
+
+# Optional authorized keys from SSH_AUTHORIZED_KEYS. One or more keys may be
+# supplied separated by newlines or semicolons; existing keys in the file are
+# preserved (so mounting /config/.ssh/authorized_keys also works).
+if [ -n "${SSH_AUTHORIZED_KEYS:-}" ]; then
+  touch /config/.ssh/authorized_keys
+  while IFS= read -r key; do
+    [ -z "$key" ] && continue
+    grep -qxF "$key" /config/.ssh/authorized_keys || printf '%s\n' "$key" >> /config/.ssh/authorized_keys
+  done < <(printf '%s\n' "$SSH_AUTHORIZED_KEYS" | tr ';' '\n')
+fi
+if [ -f /config/.ssh/authorized_keys ]; then
+  chmod 600 /config/.ssh/authorized_keys
+fi
+
+# LSIO's /config is the user's home; keep .ssh owned by the mapped PUID user.
+chown -R "${SSH_USER}:${SSH_USER}" /config/.ssh
+
+# Set/reset the password on every start so changing SSH_PASSWORD takes effect.
+echo "${SSH_USER}:${SSH_PASSWORD}" | chpasswd
+
+exec /usr/sbin/sshd -D -e -f /etc/ssh/sshd_config.photos \
+  -o "Port=${SSH_PORT}" \
+  -o "AllowUsers=${SSH_USER}"
