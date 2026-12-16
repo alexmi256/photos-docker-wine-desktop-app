@@ -24,6 +24,7 @@ RUN apt-get update \
       ca-certificates \
       x11-utils \
       xdotool \
+      nano \
  && rm -rf /var/lib/apt/lists/* \
  && mkdir -p /opt/amazon-photos /run/sshd \
  && curl -fsSL -o "/opt/amazon-photos/wine-mono-${MONO_VERSION}-x86.msi" \
