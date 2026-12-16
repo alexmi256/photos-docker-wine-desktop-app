@@ -31,6 +31,10 @@ RUN apt-get update \
  && curl -fsSL -o /opt/amazon-photos/MicrosoftEdgeWebview2Setup.exe \
       "${WEBVIEW2_BOOTSTRAPPER_URL}"
 
+# Generate en_US.UTF-8 (the locales package and source data are already in the
+# base image); adds ~2.9 MiB for /usr/lib/locale/locale-archive.
+RUN localedef -i en_US -f UTF-8 en_US.UTF-8
+
 COPY root/ /
 
 RUN chmod +x \
