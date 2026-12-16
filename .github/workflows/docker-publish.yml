@@ -74,6 +74,7 @@ jobs:
           docker run --rm --entrypoint /bin/bash "$TAG" -c '
             command -v amazon-photos &&
             command -v sshd &&
+            command -v nano &&
             test -x /usr/local/bin/install-amazon-photos.sh &&
             test -s /opt/amazon-photos/wine-mono-10.4.1-x86.msi &&
             test -s /opt/amazon-photos/MicrosoftEdgeWebview2Setup.exe &&
@@ -88,6 +89,7 @@ jobs:
           docker run --rm --entrypoint /bin/bash "${IMAGE}:sha-${SHORT_SHA}" -c '
             command -v amazon-photos &&
             command -v sshd &&
+            command -v nano &&
             test -x /usr/local/bin/install-amazon-photos.sh &&
             test -s /opt/amazon-photos/wine-mono-10.4.1-x86.msi &&
             test -s /opt/amazon-photos/MicrosoftEdgeWebview2Setup.exe &&
