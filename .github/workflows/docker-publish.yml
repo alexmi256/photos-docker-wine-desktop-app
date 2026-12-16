@@ -76,7 +76,8 @@ jobs:
             command -v sshd &&
             test -x /usr/local/bin/install-amazon-photos.sh &&
             test -s /opt/amazon-photos/wine-mono-10.4.1-x86.msi &&
-            test -s /opt/amazon-photos/MicrosoftEdgeWebview2Setup.exe
+            test -s /opt/amazon-photos/MicrosoftEdgeWebview2Setup.exe &&
+            test "$(LC_ALL=en_US.UTF-8 locale charmap)" = "UTF-8"
           '
 
       - name: Smoke test published image
@@ -89,5 +90,6 @@ jobs:
             command -v sshd &&
             test -x /usr/local/bin/install-amazon-photos.sh &&
             test -s /opt/amazon-photos/wine-mono-10.4.1-x86.msi &&
-            test -s /opt/amazon-photos/MicrosoftEdgeWebview2Setup.exe
+            test -s /opt/amazon-photos/MicrosoftEdgeWebview2Setup.exe &&
+            test "$(LC_ALL=en_US.UTF-8 locale charmap)" = "UTF-8"
           '
